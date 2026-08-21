@@ -16,7 +16,7 @@ namespace IteraQuest.EditorTools
             if (!assetPath.Replace('\\', '/').Contains("Resources/Characters/Warrior/")) return;
 
             ModelImporter importer = (ModelImporter)assetImporter;
-            importer.animationType = ModelImporterAnimationType.Humanoid;
+            importer.animationType = ModelImporterAnimationType.Human;
             importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
             importer.importLights = false;
             importer.importCameras = false;

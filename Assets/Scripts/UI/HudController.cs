@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;
 
 namespace IteraQuest
 {
@@ -15,6 +16,8 @@ namespace IteraQuest
         private Slider _mana;
         private Slider _durability;
         private Image _durabilityFill;
+        private Button _currentSelectedButton;
+        private float _menuNavigationCooldown;
 
         public void Build(Transform canvas)
         {
@@ -150,6 +153,107 @@ namespace IteraQuest
                 _durability.value = weapon.DurabilityPercent / 100f;
                 if (_durabilityFill != null)
                     _durabilityFill.color = weapon.DurabilityPercent > 30f ? Color.green : weapon.DurabilityPercent > 0f ? Color.yellow : Color.red;
+            }
+
+            // Handle gamepad menu navigation
+            HandleGamepadMenuNavigation();
+        }
+
+        private void HandleGamepadMenuNavigation()
+        {
+            if (Gamepad.current == null) return;
+
+            // Update navigation cooldown
+            _menuNavigationCooldown -= Time.deltaTime;
+
+            // Get menu navigation input
+            Vector2 navInput = GamepadInputHelper.GetMenuNavigationInput();
+
+            // Handle selection press
+            if (GamepadInputHelper.IsSelectPressedThisFrame())
+            {
+                if (_currentSelectedButton != null)
+                    _currentSelectedButton.onClick.Invoke();
+                return;
+            }
+
+            // Handle cancel press
+            if (GamepadInputHelper.IsCancelPressedThisFrame())
+            {
+                // Can be used for closing menus or going back
+                return;
+            }
+
+            // Navigate to next/previous button if cooldown expired
+            if (_menuNavigationCooldown <= 0f && navInput != Vector2.zero)
+            {
+                Button nextButton = FindNextButton(_currentSelectedButton, navInput);
+                if (nextButton != null)
+                {
+                    SelectButton(nextButton);
+                    _menuNavigationCooldown = 0.2f; // 200ms cooldown between navigations
+                }
+            }
+        }
+
+        private Button FindNextButton(Button current, Vector2 direction)
+        {
+            // Get all buttons in the currently active menu
+            Button[] allButtons = GetActiveMenuButtons();
+            if (allButtons.Length == 0) return null;
+
+            if (current == null)
+            {
+                // If no button selected, select the first one
+                return allButtons[0];
+            }
+
+            int currentIndex = System.Array.IndexOf(allButtons, current);
+            if (currentIndex < 0) currentIndex = 0;
+
+            // Simple left/right and up/down navigation
+            if (Mathf.Abs(direction.x) > Mathf.Abs(direction.y))
+            {
+                // Horizontal navigation
+                int nextIndex = direction.x > 0 ? (currentIndex + 1) % allButtons.Length : (currentIndex - 1 + allButtons.Length) % allButtons.Length;
+                return allButtons[nextIndex];
+            }
+            else if (Mathf.Abs(direction.y) > 0.1f)
+            {
+                // Vertical navigation
+                int nextIndex = direction.y > 0 ? (currentIndex + 1) % allButtons.Length : (currentIndex - 1 + allButtons.Length) % allButtons.Length;
+                return allButtons[nextIndex];
+            }
+
+            return current;
+        }
+
+        private Button[] GetActiveMenuButtons()
+        {
+            if (_selectRoot != null && _selectRoot.activeInHierarchy)
+                return _selectRoot.GetComponentsInChildren<Button>();
+            if (_defeatRoot != null && _defeatRoot.activeInHierarchy)
+                return _defeatRoot.GetComponentsInChildren<Button>();
+            if (_bossReadyRoot != null && _bossReadyRoot.activeInHierarchy)
+                return _bossReadyRoot.GetComponentsInChildren<Button>();
+
+            return System.Array.Empty<Button>();
+        }
+
+        private void SelectButton(Button button)
+        {
+            if (button == null) return;
+
+            _currentSelectedButton = button;
+
+            // Highlight the selected button
+            foreach (Button b in GetActiveMenuButtons())
+            {
+                Outline outline = b.GetComponent<Outline>();
+                if (outline != null)
+                {
+                    outline.enabled = (b == button);
+                }
             }
         }
     }

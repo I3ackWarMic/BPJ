@@ -82,6 +82,13 @@ public class _3DWeaponSystem : MonoBehaviour
     // ฟังก์ชันควบคุมสีของหลอด UI และข้อความเตือนหน้าจออัตโนมัติ (UX/UI Logic)
     private void UpdateWeaponUI()
     {
+        if (maxDurability <= 0f)
+        {
+            maxDurability = 1f;
+        }
+
+        currentDurability = Mathf.Clamp(currentDurability, 0f, maxDurability);
+
         if (durabilitySlider == null || sliderFillImage == null) return;
 
         // อัปเดตค่าความทนทานลงบนหลอดสไลด์บนหน้าจอ

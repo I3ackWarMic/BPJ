@@ -92,7 +92,11 @@ public class MonsterHealth : NetworkBehaviour
         TriggerDeathEffectClientRpc();
 
         // 4. ทำลายวัตถุ 3D ชิ้นนี้ออกจากระบบเน็ตเวิร์ก
-        GetComponent<NetworkObject>().Despawn();
+        NetworkObject networkObject = GetComponent<NetworkObject>();
+        if (networkObject != null && networkObject.IsSpawned)
+        {
+            networkObject.Despawn();
+        }
     }
 
     [ClientRpc]

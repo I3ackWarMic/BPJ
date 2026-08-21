@@ -23,7 +23,14 @@ public class GameSaveManager : MonoBehaviour
 
     void Start()
     {
-        LoadGameAndCalculateOffline();
+        if (playerStats != null)
+        {
+            LoadGameAndCalculateOffline();
+        }
+        else
+        {
+            Debug.LogWarning("Player stats is not assigned; save data was not loaded.");
+        }
     }
 
     // ฟังก์ชันเซฟเกม (เรียกใช้ตอนปิดเกม หรือกดปุ่ม Save)
@@ -51,7 +58,22 @@ public class GameSaveManager : MonoBehaviour
         }
 
         string json = File.ReadAllText(saveFilePath);
-        PlayerSaveData data = JsonUtility.FromJson<PlayerSaveData>(json);
+        PlayerSaveData data;
+        try
+        {
+            data = JsonUtility.FromJson<PlayerSaveData>(json);
+        }
+        catch (ArgumentException exception)
+        {
+            Debug.LogError($"[Save System] Cannot read save data: {exception.Message}");
+            return;
+        }
+
+        if (data == null)
+        {
+            Debug.LogError("[Save System] Save data is empty or invalid.");
+            return;
+        }
 
         // 1. โหลดค่าคืนกลับไปที่ตัวละคร
         playerStats.currentLevel = data.playerLevel;
@@ -60,11 +82,15 @@ public class GameSaveManager : MonoBehaviour
         // 2. คำนวณเวลาระบบฟาร์มออฟไลน์ (Offline Progress Logic)
         if (!string.IsNullOrEmpty(data.lastSavedTime))
         {
-            DateTime lastInGameTime = DateTime.Parse(data.lastSavedTime);
+            if (!DateTime.TryParse(data.lastSavedTime, null, System.Globalization.DateTimeStyles.RoundtripKind, out DateTime lastInGameTime))
+            {
+                Debug.LogWarning("[Save System] Saved timestamp is invalid; offline rewards were skipped.");
+                return;
+            }
             DateTime currentTime = DateTime.UtcNow;
 
             TimeSpan timeOffline = currentTime - lastInGameTime;
-            double totalSecondsOffline = timeOffline.TotalSeconds;
+            double totalSecondsOffline = Math.Max(0d, timeOffline.TotalSeconds);
 
             // จำกัดเพดานสูงสุดไม่เกิน 24 ชั่วโมง (86,400 วินาที) ตามไอเดียข้อ 13
             if (totalSecondsOffline > 86400) totalSecondsOffline = 86400;

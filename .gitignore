@@ -1,0 +1,25 @@
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+
+# Unity generated metadata
+MemoryCaptures/
+Recordings/
+
+# IDE files
+.vs/
+.idea/
+*.csproj
+*.sln
+*.userprefs
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Keep source editor settings, ignore local debug state
+.vscode/*.log

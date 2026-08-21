@@ -45,7 +45,7 @@ public class _3DCombatNetworkPlayer : NetworkBehaviour
     }
 // ส่องหาคอมโพเนนต์เลือดมอนสเตอร์ที่ตัววัตถุที่เราฟันโดน
 MonsterHealth monster = hit.collider.GetComponent<MonsterHealth>();
-if (monster != null)
+    if (monster != null)
 {
     // สั่งหักเลือดมอนสเตอร์ตัวนั้นบนเครื่อง Host ทันที!
     monster.TakeDamage(damage); 

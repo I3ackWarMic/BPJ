@@ -181,6 +181,12 @@ namespace IteraQuest
             float heal = damage * LifeSteal;
             if (heal > 0f) Heal(heal);
             CombatVfx.SpawnSlash(transform.position + transform.forward * 1.2f, Class);
+
+            // Haptic feedback for successful hit
+            if (crit)
+                HapticFeedbackManager.PlayDoubleTap(); // Strong feedback for critical hit
+            else
+                HapticFeedbackManager.PlayMediumPulse(); // Medium feedback for normal hit
         }
 
         public void TakeDamage(float amount)
@@ -190,9 +196,18 @@ namespace IteraQuest
             FloatingText.Spawn(transform.position + Vector3.up * 2.2f, Mathf.RoundToInt(amount).ToString(), new Color(1f, 0.45f, 0.45f), false);
             if (Weapon != null && GameSession.Instance.Difficulty == DifficultyTier.Hell && Random.value < 0.08f)
                 Weapon.durability = Mathf.Max(0f, Weapon.durability - 0.4f);
+
+            // Haptic feedback for taking damage
+            float healthPercent = MaxHp > 0 ? Hp / MaxHp : 0f;
+            if (healthPercent < 0.2f)
+                HapticFeedbackManager.PlayStrongImpact(); // Strong feedback when critical health
+            else
+                HapticFeedbackManager.PlayMediumPulse(); // Medium feedback for normal damage
+
             if (Hp <= 0f)
             {
                 Hp = 0f;
+                HapticFeedbackManager.PlayFailurePattern(); // Failure pattern on death
                 GameSession.Instance.OnPlayerDefeated();
             }
         }
@@ -215,6 +230,9 @@ namespace IteraQuest
                 Mana = MaxMana;
                 if (Level == 5) ApplyPassive();
                 FloatingText.Spawn(transform.position + Vector3.up * 2.6f, $"LV {Level}", Color.yellow, true);
+
+                // Haptic feedback for level up
+                HapticFeedbackManager.PlaySuccessPattern();
             }
         }
 

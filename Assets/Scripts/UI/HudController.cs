@@ -173,13 +173,17 @@ namespace IteraQuest
             if (GamepadInputHelper.IsSelectPressedThisFrame())
             {
                 if (_currentSelectedButton != null)
+                {
+                    HapticFeedbackManager.PlayLightTap(); // Haptic feedback for menu selection
                     _currentSelectedButton.onClick.Invoke();
+                }
                 return;
             }
 
             // Handle cancel press
             if (GamepadInputHelper.IsCancelPressedThisFrame())
             {
+                HapticFeedbackManager.PlayLightTap(); // Haptic feedback for cancel
                 // Can be used for closing menus or going back
                 return;
             }
@@ -191,6 +195,7 @@ namespace IteraQuest
                 if (nextButton != null)
                 {
                     SelectButton(nextButton);
+                    HapticFeedbackManager.PlayLightTap(); // Haptic feedback for menu navigation
                     _menuNavigationCooldown = 0.2f; // 200ms cooldown between navigations
                 }
             }

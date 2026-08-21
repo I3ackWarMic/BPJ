@@ -1,6 +1,7 @@
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.UI;
+using IteraQuest;
 
 public class MonsterHealth : NetworkBehaviour
 {
@@ -26,6 +27,13 @@ public class MonsterHealth : NetworkBehaviour
     {
         if (!IsServer || damageAmount <= 0f || currentHP.Value <= 0f) return;
         currentHP.Value = Mathf.Max(0f, currentHP.Value - damageAmount);
+
+        // Haptic feedback for hitting a monster
+        if (isBoss)
+            HapticFeedbackManager.PlayStrongImpact(); // Stronger feedback for boss hits
+        else
+            HapticFeedbackManager.PlayMediumPulse(); // Medium feedback for normal enemy hits
+
         if (currentHP.Value <= 0f) HandleMonsterDeathServer();
     }
 

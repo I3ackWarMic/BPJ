@@ -18,6 +18,7 @@ namespace IteraQuest
         public float AttackInterval = 0.7f;
         public Renderer BodyRenderer;
         public Renderer GearRenderer;
+        public bool PreserveImportedMaterials;
         public bool IsDead => Hp <= 0f;
         public EquipmentItem Weapon => GameSession.Instance != null ? GameSession.Instance.Inventory.Weapon : null;
 
@@ -221,7 +222,7 @@ namespace IteraQuest
         {
             Hp = MaxHp * 0.7f;
             Mana = MaxMana;
-            transform.position = new Vector3(0f, 1f, 0f);
+            transform.position = Vector3.zero;
         }
 
         public void TickWeaponWear()
@@ -233,6 +234,7 @@ namespace IteraQuest
 
         public void RefreshPaperdoll()
         {
+            if (PreserveImportedMaterials) return;
             Color body = Gender == HeroGender.Female ? new Color(0.95f, 0.78f, 0.72f) : new Color(0.82f, 0.64f, 0.5f);
             if (BodyRenderer != null) BodyRenderer.material.color = body;
             Color gear = ClassColor();

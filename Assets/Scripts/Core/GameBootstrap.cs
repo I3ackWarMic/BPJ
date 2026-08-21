@@ -69,22 +69,17 @@ namespace IteraQuest
             if (session.Player != null)
                 Destroy(session.Player.gameObject);
 
-            GameObject hero = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            hero.name = "Hero";
-            hero.transform.position = new Vector3(0f, 1f, 0f);
-            UnityEngine.Object.Destroy(hero.GetComponent<Collider>());
+            GameObject hero = new GameObject("Hero");
+            hero.transform.position = Vector3.zero;
             CharacterController controller = hero.AddComponent<CharacterController>();
-            controller.height = 2f;
-            controller.center = new Vector3(0f, 1f, 0f);
+            controller.height = 1.8f;
+            controller.radius = 0.28f;
+            controller.center = new Vector3(0f, 0.9f, 0f);
             PlayerCharacter player = hero.AddComponent<PlayerCharacter>();
-            player.BodyRenderer = hero.GetComponent<Renderer>();
-            GameObject gear = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            gear.name = "PaperdollGear";
-            gear.transform.SetParent(hero.transform, false);
-            gear.transform.localPosition = new Vector3(0.55f, 1.1f, 0.35f);
-            gear.transform.localScale = new Vector3(0.15f, 0.8f, 0.15f);
-            Destroy(gear.GetComponent<Collider>());
-            player.GearRenderer = gear.GetComponent<Renderer>();
+            if (session.SelectedClass == HeroClass.Warrior)
+                AttachWarriorVisual(hero, player);
+            else
+                AttachPlaceholderVisual(hero, player);
             hero.AddComponent<SkillCaster>();
             player.Setup(session.SelectedClass, session.SelectedGender);
             player.Level = Mathf.Max(1, session.LoadedLevel);
@@ -103,6 +98,70 @@ namespace IteraQuest
             SpawnCompanion(hero.transform, new Vector3(1.8f, 1f, -1.2f), new Color(0.75f, 0.55f, 0.35f));
 
             session.BeginRun();
+        }
+
+        private static void AttachPlaceholderVisual(GameObject hero, PlayerCharacter player)
+        {
+            GameObject body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            body.name = "Body";
+            body.transform.SetParent(hero.transform, false);
+            body.transform.localPosition = new Vector3(0f, 0.9f, 0f);
+            UnityEngine.Object.Destroy(body.GetComponent<Collider>());
+            player.BodyRenderer = body.GetComponent<Renderer>();
+            GameObject gear = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            gear.name = "PaperdollGear";
+            gear.transform.SetParent(hero.transform, false);
+            gear.transform.localPosition = new Vector3(0.55f, 1.1f, 0.35f);
+            gear.transform.localScale = new Vector3(0.15f, 0.8f, 0.15f);
+            UnityEngine.Object.Destroy(gear.GetComponent<Collider>());
+            player.GearRenderer = gear.GetComponent<Renderer>();
+        }
+
+        private static void AttachWarriorVisual(GameObject hero, PlayerCharacter player)
+        {
+            GameObject source = Resources.Load<GameObject>("Characters/Warrior/Warrior");
+            if (source == null)
+            {
+                AttachPlaceholderVisual(hero, player);
+                return;
+            }
+
+            GameObject visual = Object.Instantiate(source, hero.transform, false);
+            visual.name = "WarriorVisual";
+            visual.transform.localPosition = Vector3.zero;
+            visual.transform.localRotation = Quaternion.identity;
+            foreach (Collider collider in visual.GetComponentsInChildren<Collider>())
+                UnityEngine.Object.Destroy(collider);
+
+            FitVisualHeight(visual, 1.8f);
+            player.PreserveImportedMaterials = true;
+            player.BodyRenderer = visual.GetComponentInChildren<SkinnedMeshRenderer>();
+
+            Animator animator = visual.GetComponentInChildren<Animator>();
+            RuntimeAnimatorController controller = Resources.Load<RuntimeAnimatorController>("Characters/Warrior/WarriorAnimator");
+            if (animator != null && controller != null)
+                animator.runtimeAnimatorController = controller;
+
+            HeroLocomotion locomotion = hero.AddComponent<HeroLocomotion>();
+            locomotion.Animator = animator;
+            locomotion.Controller = hero.GetComponent<CharacterController>();
+        }
+
+        private static void FitVisualHeight(GameObject visual, float targetHeight)
+        {
+            Renderer[] renderers = visual.GetComponentsInChildren<Renderer>();
+            if (renderers.Length == 0) return;
+            Bounds bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++)
+                bounds.Encapsulate(renderers[i].bounds);
+            if (bounds.size.y < 0.01f) return;
+            visual.transform.localScale *= targetHeight / bounds.size.y;
+
+            renderers = visual.GetComponentsInChildren<Renderer>();
+            bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++)
+                bounds.Encapsulate(renderers[i].bounds);
+            visual.transform.position += Vector3.up * -bounds.min.y;
         }
 
         private static EquipmentItem StarterWeapon(HeroClass heroClass)
